@@ -14,6 +14,11 @@ jobs:
     name: 🚀 Build MFE + Shell
     runs-on: ubuntu-latest
 
+    env:
+      AWS_REGION: us-east-1
+      ROLE_ARN: arn:aws:iam::377147527660:role/GitHubOIDCRoleFrontend
+      SECRET_ID: angular/app/dev
+
     steps:
       - name: ⬇️ Checkout
         uses: actions/checkout@v4
@@ -38,20 +43,6 @@ jobs:
       - name: 📂 List build outputs
         run: ls -la && find dist
 
-  deploy-prod:
-    name: 🚀 Deploy Produção
-    needs: build-all
-    runs-on: ubuntu-latest
-
-    env:
-      AWS_REGION: us-east-1
-      ROLE_ARN: arn:aws:iam::377147527660:role/GitHubOIDCRoleFrontend
-      SECRET_ID: angular/app/dev
-
-    steps:
-      - name: ⬇️ Checkout
-        uses: actions/checkout@v4
-
       - name: 🔐 Login via OIDC
         uses: aws-actions/configure-aws-credentials@v3
         with:
@@ -67,9 +58,6 @@ jobs:
           echo "S3_BUCKET_NAME=$(jq -r '.S3_BUCKET_NAME' secret.json)" >> $GITHUB_ENV
           echo "CLOUDFRONT_DISTRIBUTION_ID=$(jq -r '.CLOUDFRONT_DISTRIBUTION_ID' secret.json)" >> $GITHUB_ENV
 
-      - name: 🕵️‍♂️ List dist contents
-        run: cd dist && ls
-
       - name: ☁️ Deploy mfe1 para S3
         run: aws s3 sync dist/mfe1/ "$S3_BUCKET_NAME/mfe1" --delete --cache-control max-age=31536000,public
 
@@ -79,17 +67,23 @@ jobs:
       - name: ☁️ Deploy shell para S3
         run: aws s3 sync dist/shell/ "$S3_BUCKET_NAME" --delete --cache-control max-age=31536000,public
 
-      - name: 🐳 Push Docker Image para ECR
-        run: |
-          docker build -t $ECR_REPOSITORY:latest .
-          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REPOSITORY
-          docker push $ECR_REPOSITORY:latest
+  deploy-prod:
+    name: 🚀 Deploy Produção
+    needs: build-all
+    runs-on: ubuntu-latest
 
+    steps:
       - name: 🚀 Invalidação do CloudFront
         run: |
           aws cloudfront create-invalidation \
             --distribution-id $CLOUDFRONT_DISTRIBUTION_ID \
             --paths "/*"
+
+      - name: 🐳 Push Docker Image para ECR
+        run: |
+          docker build -t $ECR_REPOSITORY:latest .
+          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REPOSITORY
+          docker push $ECR_REPOSITORY:latest
 
       - name: 📊 Notificação de Deploy
         uses: slackapi/slack-github-action@v1.24.0
