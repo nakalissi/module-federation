@@ -11,6 +11,7 @@ export class MenuComponent {
         { label: "Flights", path: "/flights/flights-search" },
         { label: "Checkout", path: "/checkout/cart" },
         { label: "React", path: "/react" },
+        { label: "Upload", path: "/upload-media" },
         { label: "Login", path: "/login" },
     ];
 

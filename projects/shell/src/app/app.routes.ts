@@ -7,6 +7,11 @@ import { Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { AuthLibComponent } from 'auth-lib';
+import { LoginComponent as PagesLoginComponent } from './pages/login/login.component';
+import { LoginComponent } from './components/login/login.component';
+import { AcessoNegadoComponent } from './components/acesso-negado/acesso-negado.component';
+import { UploadMediaComponent } from './components/upload-media/upload-media.component';
+import { AuthGuard } from './guards/auth.guard';
 
 export const APP_ROUTES: Routes = [
   {
@@ -17,6 +22,12 @@ export const APP_ROUTES: Routes = [
   {
     path: 'user',
     component: AuthLibComponent,
+    canActivate: [AuthGuard],
+    data: { roles: ['user', 'admin'] }
+  },
+  {
+    path: 'acesso-negado',
+    component: AcessoNegadoComponent
   },
   {
     path: 'flights',
@@ -26,6 +37,8 @@ export const APP_ROUTES: Routes = [
         remoteName: 'mfe1',
         exposedModule: './Module',
       }).then((m) => m.FlightsModule),
+    canActivate: [AuthGuard],
+    data: { roles: ['user', 'admin'] }
   },
   {
     path: 'checkout',
@@ -35,6 +48,22 @@ export const APP_ROUTES: Routes = [
         remoteName: 'checkout',
         exposedModule: './Module',
       }).then((m) => m.CheckoutModule),
+    canActivate: [AuthGuard],
+    data: { roles: ['admin'] }
+  },
+  {
+    path: 'login',
+    component: LoginComponent,
+  },
+  {
+    path: 'old-login',
+    component: PagesLoginComponent,
+  },
+  {
+    path: 'upload-media',
+    component: UploadMediaComponent,
+    canActivate: [AuthGuard],
+    data: { roles: ['user', 'admin'] }
   },
   {
     path: 'react',
